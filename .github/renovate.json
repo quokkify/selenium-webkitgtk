@@ -20,9 +20,31 @@
       "description": "Never automerge in this repository: every update, including the patch and digest updates the base preset would merge, waits for a human review, because a merge publishes a new image",
       "matchPackageNames": ["*"],
       "automerge": false
+    },
+    {
+      "description": "Offer a new browser engine at once: Debian publishes no release dates, so any release-age wait would hold the update forever, and the pinned version stops installing when a new one is out",
+      "matchDatasources": ["custom.debian-webkitgtk"],
+      "minimumReleaseAge": null
     }
   ],
+  "customDatasources": {
+    "debian-webkitgtk": {
+      "description": "The WebKitGTK builds in the Debian security archive. The deb datasource cannot read this archive: it needs Packages.gz, and the archive offers only Packages.xz",
+      "defaultRegistryUrlTemplate": "https://deb.debian.org/debian-security/pool/updates/main/w/webkit2gtk/",
+      "format": "html"
+    }
+  },
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update WebKitGTK, the browser engine, from the Debian security archive.",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nARG \\w+_VERSION=(?<currentValue>\\S+)"
+      ],
+      "extractVersionTemplate": "^webkitgtk-webdriver_(?<version>.+~deb13u\\d+)_amd64\\.deb$",
+      "versioningTemplate": "deb"
+    },
     {
       "customType": "regex",
       "description": "Update Python runtime versions in workflows.",

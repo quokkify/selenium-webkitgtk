@@ -1,7 +1,10 @@
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
-# WebKitGTK stays unpinned: trixie-security keeps only the latest build, so a pinned version stops installing.
-# The weekly build picks up new versions, see docs/build.md.
+# The browser engine. The driver depends on exactly this version of the engine libraries, so one pin covers all of it.
+# Debian offers only the latest security build: after a new one, the image builds again once the Renovate update is merged.
+# renovate: datasource=custom.debian-webkitgtk depName=webkitgtk-webdriver
+ARG WEBKITGTK_VERSION=2.54.5-1~deb13u1
+
 # DejaVu backs the generic families: without it WebKitGTK gives serif, sans-serif and system-ui text zero height,
 # and links become not interactable.
 RUN apt-get update \
@@ -11,7 +14,7 @@ RUN apt-get update \
         fonts-liberation \
         libpython3-stdlib \
         python3-minimal \
-        webkitgtk-webdriver \
+        webkitgtk-webdriver="${WEBKITGTK_VERSION}" \
         xvfb \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --home-dir /opt/profile --uid 1200 webkit \

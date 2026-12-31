@@ -26,7 +26,7 @@ A failure on either architecture publishes nothing, and `:stable` keeps pointing
 ### build-test
 
 1. `tests/public-boundary.sh` and `tests/ci-publish.sh`.
-2. Build into one archive. Push, schedule and dispatch builds use no layer cache, so WebKitGTK is refreshed.
+2. Build into one archive. Push, schedule and dispatch builds use no layer cache, so system packages are refreshed.
 3. Record the manifest and config digests, then load the archive.
 4. Contract test, `tests/contract.py`, and a test that the composition shows every kind of change, `tests/composition.sh`.
 5. Size budget: the unpacked image may be at most 800 MB (first measurement: 692 MB on arm64). Raising it is a deliberate pull request that changes `SIZE_BUDGET_MB` in the workflow.
@@ -44,11 +44,16 @@ A failure on either architecture publishes nothing, and `:stable` keeps pointing
 
 | What changes             | Who          | How it arrives                        |
 | ------------------------ | ------------ | ------------------------------------- |
-| WebKitGTK, fonts, system | Weekly build | Published only if composition changed |
+| WebKitGTK                | Renovate     | Pull request, merged by hand          |
 | Base digest, action pins | Renovate     | Pull request, merged by hand          |
+| Fonts, system packages   | Weekly build | Published only if composition changed |
 | Adapter, entrypoint      | A person     | Pull request                          |
 
-WebKitGTK is not pinned: Debian keeps only the latest security build, so a pinned version stops installing.
+`WEBKITGTK_VERSION` in the `Dockerfile` pins the browser engine. The driver depends on exactly the same version of the engine
+libraries, so one pin covers all of them.
+
+> Debian offers only the latest security build. When a new one is out, every build fails with
+> `Version '...' for 'webkitgtk-webdriver' was not found` until the Renovate update is merged.
 
 ---
 
