@@ -5,7 +5,7 @@
 - ✅ Works with an unmodified `selenium/node-docker`: one container per session
 - ✅ File upload and download work through Selenium Grid
 - ✅ Multi-architecture: `linux/amd64` and `linux/arm64`, no emulation on Apple Silicon
-- ✅ Rebuilt weekly, published only when its contents change and the contract test passes
+- ✅ Renovate proposes every new WebKitGTK version, and the contract test checks it before it is published
 
 [![Build](https://img.shields.io/github/actions/workflow/status/quokkify/selenium-webkitgtk/build.yml?branch=main&label=build)](https://github.com/quokkify/selenium-webkitgtk/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -37,13 +37,13 @@ it, a session that asks for downloads matches no slot and waits in the queue.
 
 ## 📦 What is inside
 
-| Component      | Details                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------- |
-| Base           | Debian `trixie-slim`, pinned by digest                                                   |
-| Browser        | WebKitGTK MiniBrowser and `WebKitWebDriver` from Debian, refreshed by the weekly rebuild |
-| Display        | Xvfb, 1920x1080 by default                                                               |
-| Fonts          | DejaVu, Liberation                                                                       |
-| [`adapter.py`] | Translates between Selenium Grid and the driver, Python standard library only            |
+| Component      | Details                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Base           | Debian `trixie-slim`, pinned by digest                                                  |
+| Browser        | WebKitGTK MiniBrowser and `WebKitWebDriver` from Debian, pinned and updated by Renovate |
+| Display        | Xvfb, 1920x1080 by default                                                              |
+| Fonts          | DejaVu, Liberation                                                                      |
+| [`adapter.py`] | Translates between Selenium Grid and the driver, Python standard library only           |
 
 To see the WebKitGTK version of an image:
 
