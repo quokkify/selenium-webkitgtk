@@ -1,7 +1,8 @@
 #!/bin/sh
-# Prints the composition of an image: Debian packages (dpkg-query -W), the image
-# settings, and the sha256 of every file this repository puts in through rootfs/.
-# Two images with the same output carry the same content.
+# Prints the composition of an image: its settings, the Dockerfile instructions
+# that built it, its Debian packages (dpkg-query -W), and the mode, owner and
+# sha256 of everything under /opt, where this repository puts its files. Two
+# images with the same output carry the same content.
 # Usage: sh ci/composition.sh IMAGE   (the image must be present locally)
 # Exit status: 0 printed, 1 the image could not be inspected or run, 2 usage.
 set -eu
@@ -11,10 +12,6 @@ if [ "$#" -ne 1 ]; then
   exit 2
 fi
 image=$1
-root=$(cd -P -- "$(dirname -- "$0")/.." && pwd -P)
-
-# Image paths of the rootfs/ files, e.g. /opt/webkitgtk/adapter.py.
-paths=$(cd "$root/rootfs" && find . -type f | sed 's|^\.||' | LC_ALL=C sort)
 
 config=$(docker image inspect --format '{{json .Config}}' "$image")
 echo '## config'
@@ -24,7 +21,12 @@ printf '%s\n' "$config" | jq -S '{
   Labels: ((.Labels // {}) | with_entries(select(.key | startswith("org.opencontainers.image.") | not)))
 }'
 
-# shellcheck disable=SC2086 # one argument per path; the paths have no spaces
+# A RUN instruction can change any path, so the instructions count as content.
+echo '## instructions'
+docker history --no-trunc --format '{{.CreatedBy}}' "$image"
+
+# Everything is listed from the image, not from the checkout: a file that a
+# commit removed must be missing from one of the two compositions.
 docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
   --security-opt no-new-privileges --entrypoint sh "$image" -euc '
     # Each listing goes through a file so that a failing command fails the run.
@@ -32,7 +34,8 @@ docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
     dpkg-query -W >/tmp/dpkg
     LC_ALL=C sort /tmp/dpkg
     echo "## files"
-    for f in "$@"; do
-      if [ -f "$f" ]; then sha256sum "$f"; else echo "absent  $f"; fi
-    done
-  ' sh $paths
+    find /opt -printf "%M %U:%G %p %l\n" >/tmp/tree
+    LC_ALL=C sort -k 3 /tmp/tree
+    find /opt -type f -exec sha256sum {} + >/tmp/files
+    LC_ALL=C sort -k 2 /tmp/files
+  '

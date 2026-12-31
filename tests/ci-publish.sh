@@ -35,13 +35,16 @@ case $verb in
       --raw)
         case $2 in
           *:stable) ;;
-          *) [ -n "${FAKE_DATED:-}" ] || { echo "$2: not found" >&2; exit 1; }
+          *) case ${FAKE_DATED:-} in
+               "") echo "ERROR: $2: not found" >&2; exit 1 ;;
+               error) echo "ERROR: i/o timeout" >&2; exit 1 ;;
+             esac
              printf '{"manifests":[{"digest":"%s"},{"digest":"%s"}]}\n' "$MANIFEST_AMD64" "$FAKE_DATED"
              exit 0 ;;
         esac
         case ${FAKE_STABLE:-exists} in
           exists) echo '{}' ;;
-          missing) echo "ERROR: MANIFEST_UNKNOWN" >&2; exit 1 ;;
+          missing) echo "ERROR: $2: not found" >&2; exit 1 ;;
           *) echo "ERROR: i/o timeout" >&2; exit 1 ;;
         esac
         ;;
@@ -101,6 +104,8 @@ unchanged="CHANGED_AMD64=false CHANGED_ARM64=false"
   run "wrong architecture is refused" 1 0 "expected arm64 and $version" "$version" FAKE_SECOND_ARCH=amd64
   run "invalid digest is refused" 1 0 "invalid or missing manifest digest for arm64" "$version" MANIFEST_ARM64=latest
   run "re-run moves only the moving tag" 0 1 "create -t $image:stable $image:$version" "$version" FAKE_DATED="$arm"
+  run "unreadable dated tag is refused" 1 0 "cannot tell whether $image:$version exists" "$version" FAKE_DATED=error
+  run "force does not publish over an unreadable dated tag" 1 0 "cannot tell whether $image:$version exists" "$version" FAKE_DATED=error FORCE=true
   run "dated tag with other images is refused" 1 0 "refusing to move it" "$version" FAKE_DATED="$other"
 }
 

@@ -73,7 +73,7 @@ docker run --rm --entrypoint dpkg-query ghcr.io/quokkify/selenium-webkitgtk:stab
 
 1. WebDriver listens on port `4444`, with and without the `/wd/hub` prefix. `GET /status` answers 200 once a session can start.
 2. A container serves one session at a time.
-3. Every failed request gets a WebDriver error, never a dropped connection.
+3. Every failed `GET`, `POST` or `DELETE` request gets a WebDriver error, never a dropped connection.
 4. The container stops at once on `SIGTERM` with exit code 0, and exits with code 1 when any of its processes dies.
 5. It runs as uid `1200`, without root.
 
@@ -113,6 +113,7 @@ Renovate keeps such a reference up to date. There is no `latest`.
 docker build -t selenium-webkitgtk:dev .
 python3 -I tests/contract.py selenium-webkitgtk:dev
 sh ci/size-budget.sh selenium-webkitgtk:dev 800
+sh tests/composition.sh selenium-webkitgtk:dev
 sh tests/ci-publish.sh
 sh tests/public-boundary.sh
 ```

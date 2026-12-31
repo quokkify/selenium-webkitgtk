@@ -144,6 +144,9 @@ jobs:
       - name: Run the contract test
         run: python3 -I tests/contract.py "$CANDIDATE"
 
+      - name: Test the composition listing
+        run: sh tests/composition.sh "$CANDIDATE"
+
       - name: Check the size budget
         run: sh ci/size-budget.sh "$CANDIDATE" "$SIZE_BUDGET_MB"
 
