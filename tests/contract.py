@@ -22,10 +22,14 @@ PROCESSES = ("Xvfb", "WebKitWebDriver", "adapter.py")
 KILL = """
 import os, sys
 for pid in filter(str.isdigit, os.listdir("/proc")):
-    with open(f"/proc/{pid}/cmdline") as file:
-        if int(pid) not in (1, os.getpid()) and sys.argv[1] in file.read():
-            os.kill(int(pid), 9)
+    try:
+        with open(f"/proc/{pid}/cmdline") as file:
+            if int(pid) not in (1, os.getpid()) and sys.argv[1] in file.read():
+                os.kill(int(pid), 9)
+    except OSError:
+        pass  # the process ended while the list was read
 """
+CONNECT_TO_PAGES = "import socket; socket.create_connection(('127.0.0.1', 8000), 5)"
 image = ""
 
 
@@ -74,6 +78,9 @@ class Container:
         wait_for("the container to accept sessions", self.is_ready)
         return self
 
+    def runs(self, *command):
+        return subprocess.run(["docker", "exec", self.id, *command], capture_output=True).returncode == 0
+
     def state(self):
         status, code = docker("inspect", "--format", "{{.State.Status}} {{.State.ExitCode}}", self.id).split()
         return status, int(code)
@@ -90,6 +97,7 @@ class SessionTest(unittest.TestCase):
         cls.container = Container()
         cls.addClassCleanup(cls.container.remove)
         docker("exec", "--detach", cls.container.id, "python3", "-I", "/tests/pages.py")
+        wait_for("the test pages", lambda: cls.container.runs("python3", "-I", "-c", CONNECT_TO_PAGES))
         cls.container.wait_until_ready()
         status, value = cls.container.call("POST", "/session", {"capabilities": {
             "alwaysMatch": {"browserName": "safari", "se:downloadsEnabled": True}}})

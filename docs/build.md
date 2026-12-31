@@ -28,9 +28,9 @@ A failure on either architecture publishes nothing, and `:stable` keeps pointing
 1. `tests/public-boundary.sh` and `tests/ci-publish.sh`.
 2. Build into one archive. Push, schedule and dispatch builds use no layer cache, so WebKitGTK is refreshed.
 3. Record the manifest and config digests, then load the archive.
-4. Contract test: `tests/contract.py`.
+4. Contract test, `tests/contract.py`, and a test that the composition shows every kind of change, `tests/composition.sh`.
 5. Size budget: the unpacked image may be at most 800 MB (first measurement: 692 MB on arm64). Raising it is a deliberate pull request that changes `SIZE_BUDGET_MB` in the workflow.
-6. Composition snapshot (packages, image settings, sha256 of `rootfs/`), compared with the published `:stable` and kept as an artifact.
+6. Composition snapshot (packages, image settings, Dockerfile instructions, everything under `/opt`), compared with the published `:stable` and kept as an artifact.
 
 ### publish
 
